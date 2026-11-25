@@ -292,7 +292,7 @@
         /* CHECK AVAILABILITY */
 
         function is_available(available){
-            var is_available        = false;
+            var is_available        = true;
             var almost_available    = false;
 
             for(var key in available) {
