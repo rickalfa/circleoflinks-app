@@ -15,6 +15,7 @@ class AuthServiceProvider extends ServiceProvider
     protected $policies = [
         \App\Models\WhatsappApi\Agent::class => \App\Policies\AgentPolicy::class,
         \App\Models\WhatsappApi\LogicResponse::class => \App\Policies\LogicResponsePolicy::class,
+        \App\Models\WhatsappApi\QrCode::class => \App\Policies\QrCodePolicy::class,
         \App\Models\Project::class => \App\Policies\ProjectPolicy::class,
     ];
 

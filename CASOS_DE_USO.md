@@ -282,6 +282,25 @@ flowchart TD
 
 ---
 
+### CU-13: Gestión y Generación de Códigos QR Dinámicos
+* **Actor Principal**: Reclutador / Empresa (Cliente WhatsApp) y Administrador.
+* **Permisos y Plan**:
+  * Rol con permiso `whatsapp.manage` (y `whatsapp.view` para consulta).
+  * **Plan `free`**: hasta **5 códigos QR** (`config/plans.php` → `max_qrs = 5`) de tipo **Página Web (Plantilla estática)** o **Redirección a URL externa**.
+  * **Plan `premium`**: hasta **30 códigos QR** (`max_qrs = 30`) y habilitación exclusiva de **QR con Acceso Directo a WhatsApp** (`whatsapp_qr = true`) apuntando al teléfono del proyecto con mensaje inicial opcional.
+* **Flujo Principal**:
+  1. Desde el menú lateral (`Service-WSP` → **Códigos QR**), el usuario consulta sus códigos en `/admindashboard/qr-codes` (`index`) junto con su cuota de plan, estado (Vigente/Caducado) y contador de escaneos.
+  2. En `/admindashboard/qr-codes/create` selecciona el tipo de QR (`web_page`, `web_redirect` o `whatsapp`), ingresa nombre, **descripción de uso**, fecha/hora de caducidad, slug opcional y los datos del destino con vista previa en vivo.
+  3. `QrCodeController@store` valida permisos, límites de plan y guarda el registro vinculado a `user_id`, `company_id` y `project_id`.
+  4. En `/admindashboard/qr-codes/{qrCode}` (`show`), visualiza el detalle completo, copia la URL dinámica `/q/{code}`, descarga el QR en **PNG** (alta resolución) o **SVG** (vectorial) y puede eliminarlo (`DELETE`).
+  5. Al escanear el QR, `QrPublicController@resolve` (`/q/{code}`) verifica vigencia (`expires_at`) y estado del plan; si está vigente registra el escaneo y renderiza la plantilla pública o redirige al destino (`target_url` o `wa.me/{phone}?text=...`); si caducó responde HTTP `410` con aviso de expiración.
+* **Trazabilidad Técnica**:
+  * **Rutas**: `/admindashboard/qr-codes` (`index`, `create`, `store`, `show`, `destroy`), `/q/{code}` (`qr.public.resolve`).
+  * **Controladores / Modelo / Policy**: `QrCodeController`, `QrPublicController`, `App\Models\WhatsappApi\QrCode`, `QrCodePolicy`, `StoreQrCodeRequest`.
+  * **Frontend**: `resources/views/whatsapp_service/qr/{index,create,show,public_page,public_expired}.blade.php`, `resources/js/components/view/qrCodesManager.ts`, `resources/css/stylesapp/components/_qr_codes.scss`.
+
+---
+
 ## 4. Matriz de Trazabilidad: Funcionalidades vs Casos de Uso
 
 | Funcionalidad del Sistema | Casos de Uso Relacionados | Controladores Involucrados |
@@ -297,3 +316,4 @@ flowchart TD
 | **Perfiles Curriculares** | CU-10 | `User_perfilController` |
 | **Red de Contactos Profesionales** | CU-11 | `UserContactController` |
 | **Documentación OpenAPI / Swagger** | CU-12 | L5-Swagger Generator |
+| **Códigos QR Dinámicos (Web y WhatsApp)** | CU-13 | `QrCodeController`, `QrPublicController` |

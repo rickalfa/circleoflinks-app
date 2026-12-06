@@ -13,6 +13,7 @@ import { LoginComponent } from './components/LoginComponent';
 import { AlertComponent } from './components/ui/AlertComponent';
 import { LeadUnreadStatus } from './components/LeadUnreadStatus';
 import { LeadsTableComponent, initLeadsTable } from './components/view/leadsTable';
+import { QrCodesManager, initQrCodesManager } from './components/view/qrCodesManager';
 
 // Exportar globalmente para componentes o scripts legacy si se requiere
 (window as any).AlertComponent = AlertComponent;
@@ -42,6 +43,16 @@ document.addEventListener('DOMContentLoaded', () => {
         // Fallback legacy si otra vista usa #leads-list-container
         new LeadUnreadStatus();
     }
+
+    // Inicializar módulo de Códigos QR (index, create, show)
+    if (
+        document.getElementById('qr-create-form') ||
+        document.querySelector('[data-qr-render]') ||
+        document.querySelector('[data-qr-download-png]') ||
+        document.querySelector('[data-qr-copy]')
+    ) {
+        initQrCodesManager();
+    }
 });
 
 export {
@@ -51,4 +62,6 @@ export {
     LeadUnreadStatus,
     LeadsTableComponent,
     initLeadsTable,
+    QrCodesManager,
+    initQrCodesManager,
 };

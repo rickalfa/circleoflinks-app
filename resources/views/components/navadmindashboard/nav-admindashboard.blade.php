@@ -116,6 +116,46 @@
             </a>
           </li>
 
+          {{-- ── Menú Códigos QR (CU-13) con subenlaces dedicados ── --}}
+          @php
+            $hasQrProject = auth()->check() && auth()->user()->currentProject() !== null;
+          @endphp
+          <li>
+            <a href="{{ $hasQrProject ? route('qr-codes.index') : route('onboarding.setup') }}"
+               class="admin-nav-link {{ !$hasQrProject ? 'opacity-50' : '' }} {{ request()->is('admindashboard/qr-codes*') ? 'active text-primary fw-semibold' : '' }}"
+               title="{{ !$hasQrProject ? 'Requiere crear un proyecto primero' : 'Gestionar códigos QR dinámicos' }}">
+              <i class="bi bi-qr-code-scan menu-icon"></i>
+              <span>Códigos QR</span>
+              @if(!$hasQrProject) <i class="bi bi-lock-fill ms-auto small text-muted"></i> @endif
+            </a>
+
+            @if($hasQrProject)
+              <ul class="admin-subnav-inner list-unstyled mb-2">
+                <li>
+                  <a href="{{ route('qr-codes.index') }}"
+                     class="admin-nav-link-sub {{ request()->routeIs('qr-codes.index') || request()->routeIs('qr-codes.show') ? 'active' : '' }}"
+                     title="Ver todos los códigos QR del proyecto">
+                    <i class="bi bi-grid me-1.5 text-secondary"></i>
+                    <span>Todos los QR</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="{{ route('qr-codes.create') }}"
+                     class="admin-nav-link-sub {{ request()->routeIs('qr-codes.create') ? 'active' : '' }} d-flex align-items-center justify-content-between"
+                     title="Crear un nuevo código QR dinámico">
+                    <div class="d-flex align-items-center text-truncate">
+                      <i class="bi bi-plus-circle me-1.5 text-primary"></i>
+                      <span>Crear QR</span>
+                    </div>
+                    @if(auth()->user()->canUseWhatsappQr())
+                      <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.62rem; padding: 0.15rem 0.35rem;">WSP</span>
+                    @endif
+                  </a>
+                </li>
+              </ul>
+            @endif
+          </li>
+
           {{-- Enlace a la Configuración del Proyecto y Número de WhatsApp --}}
           @if(auth()->check() && auth()->user()->isTypeA())
             <li class="mt-2 pt-2 border-top">

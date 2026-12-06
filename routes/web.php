@@ -13,6 +13,8 @@ use App\Http\Controllers\WhatsappApi\LogicResponseController;
 use App\Http\Controllers\WhatsappApi\LeadController;
 
 use App\Http\Controllers\WhatsappApi\ChatLeadController;
+use App\Http\Controllers\WhatsappApi\QrCodeController;
+use App\Http\Controllers\WhatsappApi\QrPublicController;
 
 use App\Http\Controllers\AuthApiController;
 
@@ -95,6 +97,13 @@ Route::middleware(['auth', 'onboarding'])->group(function () {
 
     // CHAT LEADS Route 
     Route::get('/component/chatlead/{id_lead}', [ChatLeadController::class, 'create'])->name('chatlead.create');
+
+    // RUTAS CÓDIGOS QR DINÁMICOS (CU-13)
+    Route::get('/admindashboard/qr-codes', [QrCodeController::class, 'index'])->name('qr-codes.index');
+    Route::get('/admindashboard/qr-codes/create', [QrCodeController::class, 'create'])->name('qr-codes.create');
+    Route::post('/admindashboard/qr-codes', [QrCodeController::class, 'store'])->name('qr-codes.store');
+    Route::get('/admindashboard/qr-codes/{qrCode}', [QrCodeController::class, 'show'])->name('qr-codes.show');
+    Route::delete('/admindashboard/qr-codes/{qrCode}', [QrCodeController::class, 'destroy'])->name('qr-codes.destroy');
 });
 
 
@@ -143,5 +152,10 @@ Route::middleware('auth')->group(function () {
 Route::get('/politica-de-privacidad', function () {
     return view('privacy');
 })->name('privacy');
+
+// Resolución pública de códigos QR dinámicos (CU-13)
+Route::get('/q/{code}', [QrPublicController::class, 'resolve'])
+    ->where('code', '[A-Za-z0-9_-]+')
+    ->name('qr.public.resolve');
 
 require __DIR__.'/auth.php';

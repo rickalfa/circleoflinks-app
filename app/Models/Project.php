@@ -44,10 +44,24 @@ class Project extends Model
         return $owner ? $owner->canUseAiBots() : false;
     }
 
+    /**
+     * Verifica si el plan del dueño del proyecto permite códigos QR con acceso a WhatsApp.
+     */
+    public function allowsWhatsappQr(): bool
+    {
+        $owner = $this->owner();
+        if (!$owner) {
+            return false;
+        }
+
+        return $owner->hasRole(\App\Enums\RoleEnum::ADMIN->value) || $owner->canUseWhatsappQr();
+    }
+
     public function agents() { return $this->hasMany(\App\Models\WhatsappApi\Agent::class); }
     public function userApps() { return $this->hasMany(\App\Models\UserApp::class); }
     public function leads() { return $this->hasMany(\App\Models\WhatsappApi\Lead::class); }
     public function conversations() { return $this->hasMany(\App\Models\WhatsappApi\Conversation::class); }
+    public function qrCodes() { return $this->hasMany(\App\Models\WhatsappApi\QrCode::class); }
 
     /**
      * Consulta limpia a los logs de IA que pertenecen a este proyecto.

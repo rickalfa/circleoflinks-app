@@ -78,4 +78,41 @@ trait HasPlanLimits
     {
         return (bool) ($this->getPlanConfig()['custom_phone'] ?? false);
     }
+
+    /**
+     * Get the maximum number of QR codes allowed by the user's plan (-1 = unlimited).
+     *
+     * @return int
+     */
+    public function getMaxQrs(): int
+    {
+        return (int) ($this->getPlanConfig()['max_qrs'] ?? 5);
+    }
+
+    /**
+     * Check if the user can create more QR codes under their current plan.
+     *
+     * @param int $currentQrCount
+     * @return bool
+     */
+    public function canCreateMoreQrs(int $currentQrCount): bool
+    {
+        $limit = $this->getMaxQrs();
+
+        if ($limit === -1) {
+            return true;
+        }
+
+        return $currentQrCount < $limit;
+    }
+
+    /**
+     * Check if the user's plan allows creating WhatsApp service QR codes.
+     *
+     * @return bool
+     */
+    public function canUseWhatsappQr(): bool
+    {
+        return (bool) ($this->getPlanConfig()['whatsapp_qr'] ?? false);
+    }
 }
