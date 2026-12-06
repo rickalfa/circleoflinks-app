@@ -1,0 +1,115 @@
+@startuml casos-de-uso-general
+' ============================================================================
+'  Circle of Links - Chatbot WSP & Portal Laboral
+'  Diagrama General de Casos de Uso (notación UML)
+'
+'  Fuente: CASOS_DE_USO.md -> sección 2.1 "Diagrama General del Sistema".
+'  Numeración: se conserva la del diagrama general (CU-01 .. CU-13).
+'  NOTA: la numeración aún NO está unificada con las secciones 2.2, 2.3 y 3.
+'
+'  Generar PNG:  node docs/diagramas/render-plantuml.js docs/diagramas/casos-de-uso-general.puml
+'            o:  java -jar plantuml.jar -tpng docs/diagramas/casos-de-uso-general.puml
+' ============================================================================
+
+left to right direction
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+skinparam ArrowColor #444444
+skinparam actorBorderColor #333333
+skinparam actorBackgroundColor #FFFFFF
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #2F5597
+}
+skinparam rectangle {
+  BorderColor #333333
+  FontStyle bold
+}
+skinparam package {
+  BackgroundColor #F7F9FC
+  BorderColor #8EA9DB
+}
+skinparam note {
+  BackgroundColor #FFF8DC
+  BorderColor #C9A227
+}
+
+title Circle of Links — Diagrama General de Casos de Uso
+
+' ---------------------------------------------------------------------------
+'  Actores
+' ---------------------------------------------------------------------------
+actor "Usuario de WhatsApp /\nLead" as Lead
+actor "Administrador /\nOperador de Soporte" as Admin
+actor "Candidato /\nProfesional" as Cand
+actor "Empresa /\nReclutador" as Emp
+actor "Meta WhatsApp\nCloud API" as Meta <<sistema externo>>
+
+' ---------------------------------------------------------------------------
+'  Límite del sistema
+' ---------------------------------------------------------------------------
+rectangle "Sistema Circle of Links" {
+
+  package "Subsistema Chatbot WhatsApp & CRM" {
+    usecase "CU-01: Enviar Mensaje\nWhatsApp" as UC01
+    usecase UC02 as "CU-02: Procesar Webhook
+y Auto-registro de Lead
+--
+<i>extension points</i>
+respuesta automática"
+    usecase "CU-03: Responder\nAutomáticamente con Bot" as UC03
+    usecase "CU-04: Gestionar\nBots / Agentes" as UC04
+    usecase "CU-05: Configurar Triggers\ny Respuestas" as UC05
+    usecase "CU-06: Monitorear Leads\ny Conversaciones" as UC06
+    usecase "CU-07: Atender Chat\nen Vivo (Live Chat)" as UC07
+  }
+
+  package "Subsistema Portal Laboral & Red Profesional" {
+    usecase "CU-08: Gestionar\nEmpresas" as UC08
+    usecase "CU-09: Publicar / Administrar\nOfertas Laborales" as UC09
+    usecase "CU-10: Postular a\nOferta Laboral" as UC10
+    usecase "CU-11: Gestionar\nPerfil Profesional" as UC11
+    usecase "CU-12: Gestionar\nRed de Contactos" as UC12
+    usecase "CU-13: Consultar Documentación\nAPI (Swagger)" as UC13
+  }
+}
+
+' ---------------------------------------------------------------------------
+'  Asociaciones: Subsistema Chatbot WhatsApp & CRM
+' ---------------------------------------------------------------------------
+Lead -- UC01
+UC01 -- Meta
+
+' Meta inicia CU-02 al despachar el webhook (POST /wspservice)
+UC02 <-- Meta
+UC03 -- Meta
+
+' La respuesta automática solo ocurre si el mensaje coincide con un key_trigger;
+' si no hay coincidencia, el mensaje queda para atención humana (Live Chat).
+' (flecha de un solo punto = mismo nivel en "left to right", evita cruces)
+UC03 .> UC02 : <<extend>>\n[mensaje coincide con\nkey_trigger de bot activo]
+
+Admin -- UC04
+Admin -- UC05
+Admin -- UC06
+Admin -- UC07
+UC07 -- Meta
+
+' ---------------------------------------------------------------------------
+'  Asociaciones: Subsistema Portal Laboral & Red Profesional
+' ---------------------------------------------------------------------------
+Emp -- UC08
+Emp -- UC09
+
+Cand -- UC10
+Cand -- UC11
+Cand -- UC12
+
+Admin -- UC13
+Emp -- UC13
+Cand -- UC13
+
+@enduml

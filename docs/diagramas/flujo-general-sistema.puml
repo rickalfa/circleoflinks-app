@@ -1,0 +1,191 @@
+@startuml flujo-general-sistema
+' ============================================================================
+'  Circle of Links - Chatbot WSP & Portal Laboral
+'  Diagrama de Flujo General del Sistema (Diagrama de Actividad UML)
+'
+'  Basado en el código actual:
+'    routes/web.php, routes/api.php
+'    WspbController, ConversationWsp, BotWsp, ProcessAiReplyJob,
+'    LeadAgentOrchestrator, ApiChatController, CheckOnboarding
+'
+'  Generar:  node docs/diagramas/render-plantuml.js docs/diagramas/flujo-general-sistema.puml png
+'            node docs/diagramas/render-plantuml.js docs/diagramas/flujo-general-sistema.puml svg
+' ============================================================================
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #444444
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #2F5597
+  DiamondBackgroundColor #FFF8DC
+  DiamondBorderColor #C9A227
+}
+skinparam partition {
+  BackgroundColor #F7F9FC
+  BorderColor #8EA9DB
+}
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #C9A227
+}
+
+title Circle of Links — Diagrama de Flujo General del Sistema
+
+start
+
+switch (¿Canal de entrada?)
+
+' ===========================================================================
+'  1. MENSAJE ENTRANTE DE WHATSAPP
+' ===========================================================================
+case (1. Mensaje de WhatsApp)
+  :Lead escribe al número\nde WhatsApp del proyecto;
+  :Meta Cloud API envía\nPOST /wspservice;
+
+  partition "Webhook — WspbController" {
+    if (¿Firma X-Hub-Signature-256\nválida?) then (no)
+      :HTTP 403 Unauthorized; <<#FFE0E0>>
+      stop
+    else (sí)
+    endif
+    if (¿Mensaje ya procesado?\nwamid en caché 24 h) then (sí)
+      :HTTP 200 sin procesar\n[evita duplicados por reintento de Meta];
+      stop
+    else (no)
+    endif
+  }
+
+  partition "Registro — ConversationWsp" {
+    :Identificar Proyecto por el\nnúmero receptor de Meta;
+    if (¿Remitente existe\nen UserAppContact?) then (sí)
+      :Actualizar Lead\n[no leídos +1, último mensaje];
+    else (no)
+      :Crear UserApp, UserAppContact\n[estado no register] y Lead;
+    endif
+    :Obtener o crear Conversation\n[estado inicial bot_active];
+    if (¿El mensaje\ntiene texto?) then (no)
+      :Ignorar audio, imagen o sticker;
+      :HTTP 200 a Meta;
+      stop
+    else (sí)
+    endif
+    :Guardar Message\n[sender_type = user];
+  }
+
+  if (¿Conversación en\nestado bot_active?) then (no — human_active)
+    :Bot silenciado\nEl operador atiende por Live Chat;
+  else (sí)
+    partition "Bot por reglas — BotWsp" {
+      :Comparar mensaje con los key_trigger\nde los bots activos del proyecto [regex];
+    }
+    if (¿Coincide algún\nkey_trigger?) then (sí)
+      :Enviar respuesta por Graph API\n[WspSendMessageController];
+      :Guardar Message\n[sender_type = agent];
+    else (no)
+      if (¿Plan del proyecto\npermite IA? — Premium) then (sí)
+        :Encolar ProcessAiReplyJob\n[retardo de 5 s];
+        note right
+          Continúa en el
+          canal 2 (Worker de IA)
+        end note
+      else (no — Free)
+        :Queda pendiente para\natención humana en Live Chat;
+      endif
+    endif
+  endif
+  :HTTP 200 a Meta;
+
+' ===========================================================================
+'  2. WORKER DE COLA — RESPUESTA CON IA (asíncrono)
+' ===========================================================================
+case (2. Worker de IA — cola)
+  :Tomar ProcessAiReplyJob de la cola\n[php artisan queue:work];
+  if (¿Proyecto Premium y conversación\nsigue en bot_active?) then (no)
+    :Abortar — IA silenciada\n[un humano tomó el control];
+    stop
+  else (sí)
+  endif
+
+  partition "Pipeline de IA — LeadAgentOrchestrator" {
+    :Sanitizar mensaje\n[MessageSanitizer];
+    if (¿Mensaje vacío tras\nsanitizar?) then (sí)
+      :Sin respuesta;
+      stop
+    elseif (¿Intento de\nprompt injection?) then (sí)
+      :Respuesta de resguardo\n[sin llamar al LLM];
+    elseif (¿Límite diario del\nlead alcanzado?) then (sí)
+      :Mensaje de derivación\n+ solicitar handover;
+    elseif (¿Presupuesto mensual\nagotado?) then (sí)
+      :Mensaje de derivación\n+ solicitar handover;
+    elseif (¿Existe agente activo\ncon IA habilitada?) then (no)
+      :Sin respuesta;
+      stop
+    else (sí)
+      :Armar prompt con el historial\n[últimos 8 mensajes];
+      :Llamar al proveedor LLM\n[Gemini / OpenAI];
+      :Sumar 1 al contador diario del lead;
+    endif
+  }
+
+  :Enviar respuesta por Graph API;
+  :Guardar Message [sender_type = agent]\ny uso de tokens en ai_usage_logs;
+  if (¿Se solicitó\nhandover?) then (sí)
+    :Conversación pasa a human_active\n[el lead figura como esperando humano];
+  else (no)
+  endif
+
+' ===========================================================================
+'  3. PANEL WEB — ADMINISTRADOR / OPERADOR
+' ===========================================================================
+case (3. Panel web — Operador)
+  :Iniciar sesión\n[Laravel Breeze];
+  if (¿Onboarding\ncompletado?) then (no)
+    :Configurar proyecto\n[/onboarding/setup];
+  else (sí)
+  endif
+  :Ingresar a /admindashboard;
+
+  switch (¿Acción?)
+  case (Configurar bots)
+    :Crear agente\n[por reglas o con IA];
+    :Agregar respuestas lógicas\n[key_trigger → response];
+    :Activar o desactivar el bot;
+  case (Atender Live Chat)
+    :Ver tabla de leads\n[primero los que esperan humano];
+    :Abrir conversación\n[se marca como leída];
+    :Tomar control\n[status = human_active];
+    :Escribir y enviar mensaje\n[POST /chat-api/send];
+    :Enviar por Graph API y guardar\nMessage [sender_type = admin];
+    if (¿Devolver la\nconversación al bot?) then (sí)
+      :status = bot_active;
+    else (no)
+    endif
+  case (Gestionar leads)
+    :Convertir lead en contacto\nde la plataforma;
+  endswitch
+
+' ===========================================================================
+'  4. API REST — PORTAL LABORAL
+' ===========================================================================
+case (4. API REST — Portal laboral)
+  :Cliente envía petición\na /api/v1/...;
+  if (¿Operación de escritura?\nPOST / PATCH) then (sí)
+    if (¿Token Sanctum válido\ny no expirado?) then (no)
+      :HTTP 401 Unauthorized; <<#FFE0E0>>
+      stop
+    else (sí)
+    endif
+  else (no — GET)
+    :Consulta pública\n[index / show];
+  endif
+  :Controlador del recurso\n[Empresa, Oferta laboral, Postulación,\nPerfil, Red de contactos...];
+  :Leer o escribir en MySQL\n[Eloquent];
+  :Responder JSON;
+
+endswitch
+
+stop
+
+@enduml

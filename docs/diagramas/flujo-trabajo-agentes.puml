@@ -1,0 +1,86 @@
+@startuml flujo-trabajo-agentes
+' ============================================================================
+'  Guía Visual: Flujo Óptimo de Trabajo con Agentes IA (Ahorro de Tokens)
+'  Aplica para este proyecto y como plantilla al iniciar proyectos nuevos.
+'
+'  Generar PNG:
+'    node docs/diagramas/render-plantuml.js docs/diagramas/flujo-trabajo-agentes.puml png
+' ============================================================================
+
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #37474F
+skinparam roundcorner 8
+skinparam dpi 150
+
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #1E5AA8
+  FontColor #1C2833
+  DiamondBackgroundColor #FFF8E1
+  DiamondBorderColor #D4A017
+}
+
+skinparam partition {
+  BackgroundColor #F4F7FB
+  BorderColor #7F9CF5
+  FontColor #1A365D
+}
+
+skinparam note {
+  BackgroundColor #FFFDE7
+  BorderColor #D4A017
+  FontColor #333333
+}
+
+title Flujo Óptimo de Trabajo con Agentes IA (Mínimo Consumo de Tokens)
+
+start
+
+if (¿Es un Proyecto Nuevo?) then (Sí — Configurar 1 sola vez)
+  partition "0. Base del Proyecto (.agents/)" #EAF2F8 {
+    :1. Crear **.agents/rules/** (Reglas cortas < 20 líneas)\n• **always_on**: estándares globales (commits, build, estilos)\n• **model_decision**: reglas que apuntan a un mapa por módulo;
+    :2. Crear **.agents/context/** (Mapas índice bajo demanda)\n• **BUSINESS_MODEL.md** (roles, planes, reglas)\n• **<MODULO>_MAP.md** (rutas, controladores, tablas, vistas);
+    :3. Crear **.agents/workflows/nuevo-cu.md**\nChecklist automático: Contexto -> Backend -> Front -> Docs;
+    :4. Crear **CASOS_DE_USO.md**\nÚnica fuente de verdad (ID correlativo CU-XX + Trazabilidad);
+  }
+else (No — Proyecto ya configurado)
+endif
+
+partition "1. Inicio de Tarea (1 Chat Limpio por Caso de Uso)" #E8F8F5 {
+  :Abrir **Nueva Conversación** en el IDE\n(evita arrastrar miles de tokens de chats pasados);
+  :Enviar comando **/nuevo-cu** + **Ficha de 4 puntos**:\n1. Objetivo del Caso de Uso\n2. Actor + Rol + Plan (Free / Premium)\n3. Entrada y Salida esperada\n4. Ubicación en UI / Módulo;
+  note right
+    Si vienes de una sesión previa
+    incompleta, adjunta solo:
+    **"Lee .agents/context/CU-XX_Handoff.md"**
+  end note
+}
+
+partition "2. Ejecución Focalizada del Agente" #FEF9E7 {
+  :Agente lee **solo los mapas índice** necesarios\n(BUSINESS_MODEL + MAPA del módulo + CASOS_DE_USO.md);
+  if (¿Falta definir alguna regla de negocio?) then (Sí)
+    :Agente hace preguntas puntuales\ny Usuario confirma antes de programar;
+  else (No)
+  endif
+  :Implementa **Backend**\n(config/plans.php + Policy + Multi-tenant + Rutas/Controlador);
+  :Implementa **Frontend**\n(Blade + TypeScript + SCSS modular + **npm run build**);
+}
+
+partition "3. Cierre Documental Automático (Memoria Viva)" #F5EEF8 {
+  :Agente registra el nuevo **CU-XX** en **CASOS_DE_USO.md**\n(incluyendo rutas, controlador y vista para futuras consultas);
+  :Agente actualiza **<MODULO>_MAP.md** y **BUSINESS_MODEL.md**\nsi se añadieron archivos, rutas o límites de plan;
+}
+
+if (¿El Caso de Uso quedó 100% terminado?) then (Sí)
+  :Probar funcionalidad y hacer **Commit en Español**\n(ej. "Feat: implementar CU-13 generación de QR"); <<#D4EFDF>>
+  :Cerrar conversación actual\n(próximo CU inicia en chat nuevo); <<#D4EFDF>>
+  stop
+else (No — Queda otra fase)
+  :Pedir al agente generar\n**.agents/context/CU-XX_Handoff.md** (< 40 líneas); <<#FCF3CF>>
+  :Cerrar chat actual y continuar\nla Fase 2 en un chat limpio leyendo el Handoff; <<#FCF3CF>>
+  stop
+endif
+
+@enduml
